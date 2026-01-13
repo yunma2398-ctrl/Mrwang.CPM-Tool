@@ -76,7 +76,7 @@
 
 <div class="center-wrapper">
   <div class="container">
-      <h1>👑MJ WEB TOOL👑</h1>
+      <h1>👑Mr Wang TOOL👑</h1>
 
       <!-- Login Form -->
       <div id="loginForm">
